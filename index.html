@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
+    <script type="module" src="firebase.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yang Lab 腦波室借用系統</title>
@@ -70,7 +71,6 @@
             font-weight: 600;
         }
 
-        /* 備註小視窗 */
         .notes-card {
             background-color: #ffffff;
             border: 1px solid #e1e6eb;
@@ -123,7 +123,6 @@
             gap: 20px;
         }
 
-        /* 頁籤導覽 */
         .nav-tabs {
             display: flex;
             gap: 10px;
@@ -169,7 +168,6 @@
             display: block;
         }
 
-        /* 登入視窗/面板樣式 */
         .login-box {
             max-width: 400px;
             margin: 40px auto;
@@ -195,7 +193,6 @@
             font-size: 14px;
         }
 
-        /* 編輯新增區塊 */
         .form-section {
             background-color: #f8fafc;
             border: 1px solid var(--border-color);
@@ -251,7 +248,6 @@
         .btn-edit { background-color: var(--warning-color); color: white; padding: 4px 8px; font-size: 12px; margin-right: 4px; }
         .btn-secondary { background-color: #7f8c8d; color: white; padding: 4px 10px; font-size: 12px; }
 
-        /* Excel 樣式表格 */
         .excel-table-container {
             overflow-x: auto;
         }
@@ -275,7 +271,6 @@
             color: #000000;
         }
 
-        /* 時程表樣式 */
         .timetable-controls {
             display: flex;
             justify-content: space-between;
@@ -315,7 +310,6 @@
             color: #666;
         }
 
-        /* 亮綠燈樣式 */
         .grid-cell.active-slot {
             background-color: #d4edda !important;
             border: 2px solid var(--active-green) !important;
@@ -384,12 +378,9 @@
             <img src="實驗室logo.png" alt="實驗室 Logo" class="lab-logo" onerror="this.style.display='none'">
             <span>Yang Lab 腦波室借用表</span>
         </div>
-        <div class="auth-status-bar" id="auth-status-bar">
-            <!-- 登入狀態顯示區域 -->
-        </div>
+        <div class="auth-status-bar" id="auth-status-bar"></div>
     </div>
 
-    <!-- 備註小視窗 -->
     <div class="notes-card">
         <h3>備註：</h3>
         <ul>
@@ -405,7 +396,6 @@
         </div>
     </div>
 
-    <!-- 模式切換 Tabs -->
     <div class="nav-tabs">
         <button class="tab-btn active" onclick="switchTab('editor')">編輯者模式🔒</button>
         <button class="tab-btn" onclick="switchTab('view-list')">檢視模式：借用清單</button>
@@ -414,7 +404,6 @@
 
     <!-- 編輯者畫面 -->
     <div id="panel-editor" class="view-panel active">
-        <!-- 未登入登入框 -->
         <div id="editor-login-wrapper">
             <div class="login-box">
                 <h3>管理者登入</h3>
@@ -424,7 +413,6 @@
             </div>
         </div>
 
-        <!-- 已登入編輯內容 -->
         <div id="editor-content-wrapper" style="display: none;">
             <div class="form-section">
                 <h4 id="form-title">新增/修改借用登記</h4>
@@ -473,9 +461,7 @@
                             <th style="width: 180px;">結束</th>
                         </tr>
                     </thead>
-                    <tbody id="editor-table-body">
-                        <!-- 動態渲染 -->
-                    </tbody>
+                    <tbody id="editor-table-body"></tbody>
                 </table>
             </div>
         </div>
@@ -501,9 +487,7 @@
                         <th style="width: 180px;">結束</th>
                     </tr>
                 </thead>
-                <tbody id="view-list-table-body">
-                    <!-- 動態渲染 -->
-                </tbody>
+                <tbody id="view-list-table-body"></tbody>
             </table>
         </div>
     </div>
@@ -536,48 +520,14 @@
                         <th>週日<br><small id="date-6"></small></th>
                     </tr>
                 </thead>
-                <tbody id="timetable-body">
-                    <!-- 時段動態渲染 (07:00 - 24:00) -->
-                </tbody>
+                <tbody id="timetable-body"></tbody>
             </table>
         </div>
     </div>
 
     <script>
-        const defaultData = [
-            {
-                id: 1,
-                borrower: "吳ＯＯ",
-                start: "2026-07-19T14:00",
-                end: "2026-07-19T16:00",
-                purpose: "電路板曝光實驗",
-                note: ""
-            },
-            {
-                id: 2,
-                borrower: "張ＯＯ",
-                start: "2026-07-28T09:00",
-                end: "2026-07-28T12:00",
-                purpose: "腦波信號量測實驗",
-                note: "需要使用 EEG 設備"
-            },
-            {
-                id: 3,
-                borrower: "陳ＯＯ",
-                start: "2026-07-28T14:00",
-                end: "2026-07-28T17:00",
-                purpose: "音樂刺激專注力測試",
-                note: "需要耳機及隔離環境"
-            }
-        ];
-
-        let bookings = JSON.parse(localStorage.getItem('eeg_lab_bookings')) || defaultData;
         let isLoggedIn = sessionStorage.getItem('eeg_lab_loggedin') === 'true';
         let currentWeekStartDate = getMonday(new Date());
-
-        function saveToStorage() {
-            localStorage.setItem('eeg_lab_bookings', JSON.stringify(bookings));
-        }
 
         function handleLogin() {
             const user = document.getElementById('login-username').value.trim();
@@ -639,57 +589,63 @@
         }
 
         function getSortedBookings() {
-            return [...bookings].sort((a, b) => new Date(b.start) - new Date(a.start));
+            const list = window.bookings || [];
+            return [...list].sort((a, b) => new Date(b.start) - new Date(a.start));
         }
 
         function renderTables() {
-    const sortedList = getSortedBookings();
-    const totalCount = sortedList.length; // 取得總筆數
+            const sortedList = getSortedBookings();
+            const totalCount = sortedList.length;
 
-    // 1. 編輯者畫面
-    const editorTbody = document.getElementById('editor-table-body');
-    editorTbody.innerHTML = '';
-    sortedList.forEach((item, index) => {
-        let tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${totalCount - index}</td>  <!-- 這裡改掉：讓最上面那筆拿到最大編號 -->
-            <td style="color:#555;">${htmlEscape(item.borrower)}</td>
-            <td>${formatDateTimeDisplay(item.start)}</td>
-            <td>${formatDateTimeDisplay(item.end)}</td>
-            <td>${htmlEscape(item.purpose)}</td>
-            <td>${htmlEscape(item.note || "")}</td>
-            <td>
-                <button class="btn btn-edit" onclick="editBooking(${item.id})">編輯</button>
-                <button class="btn btn-danger" onclick="deleteBooking(${item.id})">刪除</button>
-            </td>
-        `;
-        editorTbody.appendChild(tr);
-    });
+            // 1. 編輯者畫面
+            const editorTbody = document.getElementById('editor-table-body');
+            if (editorTbody) {
+                editorTbody.innerHTML = '';
+                sortedList.forEach((item, index) => {
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${totalCount - index}</td>
+                        <td style="color:#555;">${htmlEscape(item.borrower)}</td>
+                        <td>${formatDateTimeDisplay(item.start)}</td>
+                        <td>${formatDateTimeDisplay(item.end)}</td>
+                        <td>${htmlEscape(item.purpose)}</td>
+                        <td>${htmlEscape(item.note || "")}</td>
+                        <td>
+                            <button class="btn btn-edit" onclick="editBooking('${item.id}')">編輯</button>
+                            <button class="btn btn-danger" onclick="deleteBooking('${item.id}')">刪除</button>
+                        </td>
+                    `;
+                    editorTbody.appendChild(tr);
+                });
+            }
 
-    // 2. 檢視模式：借用清單
-    const viewTbody = document.getElementById('view-list-table-body');
-    viewTbody.innerHTML = '';
-    sortedList.forEach((item, index) => {
-        let tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${totalCount - index}</td>  <!-- 同樣這裡也改成倒數計算 -->
-            <td>${htmlEscape(item.borrower)}</td>
-            <td>${formatDateTimeDisplay(item.start)}</td>
-            <td>${formatDateTimeDisplay(item.end)}</td>
-            <td>${htmlEscape(item.purpose)}</td>
-            <td>${htmlEscape(item.note || "")}</td>
-        `;
-        viewTbody.appendChild(tr);
-    });
+            // 2. 檢視模式：借用清單
+            const viewTbody = document.getElementById('view-list-table-body');
+            if (viewTbody) {
+                viewTbody.innerHTML = '';
+                sortedList.forEach((item, index) => {
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${totalCount - index}</td>
+                        <td>${htmlEscape(item.borrower)}</td>
+                        <td>${formatDateTimeDisplay(item.start)}</td>
+                        <td>${formatDateTimeDisplay(item.end)}</td>
+                        <td>${htmlEscape(item.purpose)}</td>
+                        <td>${htmlEscape(item.note || "")}</td>
+                    `;
+                    viewTbody.appendChild(tr);
+                });
+            }
 
-    renderTimetable();
-}
+            renderTimetable();
+        }
+
         function htmlEscape(str) {
             if(!str) return "";
             return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
 
-        function saveBooking() {
+        async function saveBooking() {
             const id = document.getElementById('edit-id').value;
             const borrower = document.getElementById('input-borrower').value.trim();
             const start = document.getElementById('input-start').value;
@@ -707,32 +663,23 @@
                 return;
             }
 
-            if (id) {
-                let item = bookings.find(b => b.id == id);
-                if (item) {
-                    item.borrower = borrower;
-                    item.start = start;
-                    item.end = end;
-                    item.purpose = purpose;
-                    item.note = note;
-                }
-            } else {
-                // 自動取目前最大的 ID + 1
-                const maxId = bookings.reduce((max, b) => (b.id > max ? b.id : max), 0);
-                const newId = maxId + 1;
-                bookings.push({
-                    id: newId,
-                    borrower, start, end, purpose, note
-                });
-            }
+            const payload = { borrower, start, end, purpose, note };
 
-            saveToStorage();
-            cancelEdit();
-            renderTables();
+            try {
+                if (id) {
+                    await window.dbActions.updateBooking(id, payload);
+                } else {
+                    await window.dbActions.addBooking(payload);
+                }
+                cancelEdit();
+            } catch (error) {
+                console.error("Firestore Save Error:", error);
+                alert("儲存失敗，請檢查網路或權限設置");
+            }
         }
 
         function editBooking(id) {
-            let item = bookings.find(b => b.id == id);
+            const item = (window.bookings || []).find(b => b.id === id);
             if (!item) return;
 
             document.getElementById('edit-id').value = item.id;
@@ -742,7 +689,7 @@
             document.getElementById('input-purpose').value = item.purpose;
             document.getElementById('input-note').value = item.note || "";
 
-            document.getElementById('form-title').innerText = "修改借用登記 (ID: " + item.id + ")";
+            document.getElementById('form-title').innerText = "修改借用登記";
             document.getElementById('btn-submit').innerText = "更新登記";
             document.getElementById('btn-cancel').style.display = "inline-block";
         }
@@ -760,17 +707,23 @@
             document.getElementById('btn-cancel').style.display = "none";
         }
 
-        function deleteBooking(id) {
+        async function deleteBooking(id) {
             if (confirm('確定要刪除這筆借用紀錄嗎？')) {
-                bookings = bookings.filter(b => b.id != id);
-                saveToStorage();
-                renderTables();
+                try {
+                    await window.dbActions.deleteBooking(id);
+                } catch (error) {
+                    console.error("Firestore Delete Error:", error);
+                    alert("刪除失敗");
+                }
             }
         }
 
         function renderTimetable() {
             const now = new Date();
-            document.getElementById('current-time-display').innerText = `當前時間：${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+            const timeDisplay = document.getElementById('current-time-display');
+            if(timeDisplay) {
+                timeDisplay.innerText = `當前時間：${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+            }
 
             let weekDays = [];
             for (let i = 0; i < 7; i++) {
@@ -781,16 +734,22 @@
 
             let startStr = `${weekDays[0].getFullYear()}.${String(weekDays[0].getMonth()+1).padStart(2,'0')}.${String(weekDays[0].getDate()).padStart(2,'0')}`;
             let endStr = `${weekDays[6].getFullYear()}.${String(weekDays[6].getMonth()+1).padStart(2,'0')}.${String(weekDays[6].getDate()).padStart(2,'0')}`;
-            document.getElementById('timetable-week-range').innerText = `${startStr} ~ ${endStr}`;
+            
+            const rangeDisplay = document.getElementById('timetable-week-range');
+            if(rangeDisplay) rangeDisplay.innerText = `${startStr} ~ ${endStr}`;
 
             for (let i = 0; i < 7; i++) {
                 let mm = String(weekDays[i].getMonth() + 1).padStart(2, '0');
                 let dd = String(weekDays[i].getDate()).padStart(2, '0');
-                document.getElementById(`date-${i}`).innerText = `${mm}/${dd}`;
+                const dateEl = document.getElementById(`date-${i}`);
+                if(dateEl) dateEl.innerText = `${mm}/${dd}`;
             }
 
             const tbody = document.getElementById('timetable-body');
+            if (!tbody) return;
             tbody.innerHTML = '';
+
+            const list = window.bookings || [];
 
             for (let hour = 7; hour <= 23; hour++) {
                 let tr = document.createElement('tr');
@@ -814,7 +773,7 @@
 
                     let isCurrentActiveSlot = (now >= cellStart && now < cellEnd);
 
-                    let matchedBookings = bookings.filter(b => {
+                    let matchedBookings = list.filter(b => {
                         let bStart = new Date(b.start);
                         let bEnd = new Date(b.end);
                         return (bStart < cellEnd && bEnd > cellStart);
@@ -873,12 +832,13 @@
             }
         }
 
+        window.renderTables = renderTables;
+
         setInterval(() => {
             renderTimetable();
         }, 1000);
 
         updateAuthUI();
-        renderTables();
     </script>
 </body>
 </html>
